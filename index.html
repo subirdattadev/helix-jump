@@ -195,7 +195,7 @@
             </div>
 
             <!-- Single Prominent PLAY Button -->
-            <button onclick="startGame()" class="play-btn-glow group relative w-full max-w-[270px] py-4 sm:py-5 rounded-full font-display text-2xl sm:text-3xl font-black tracking-wider text-slate-950 bg-gradient-to-r from-sky-300 via-cyan-300 to-fuchsia-400 hover:scale-[1.04] active:scale-[0.96] transition-all duration-200 flex items-center justify-center gap-3">
+            <button id="btnPlayMain" onclick="startGame()" class="play-btn-glow group relative w-full max-w-[270px] py-4 sm:py-5 rounded-full font-display text-2xl sm:text-3xl font-black tracking-wider text-slate-950 bg-gradient-to-r from-sky-300 via-cyan-300 to-fuchsia-400 hover:scale-[1.04] active:scale-[0.96] transition-all duration-200 flex items-center justify-center gap-3 cursor-pointer">
                 <span>PLAY</span>
                 <svg class="w-7 h-7 transition-transform duration-200 group-hover:translate-x-1.5" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M8 5v14l11-7z"></path>
@@ -384,7 +384,6 @@
         function updateResponsiveCamera() {
             const aspect = window.innerWidth / window.innerHeight;
             camera.aspect = aspect;
-            // Pull camera slightly back on narrow mobile portrait screens so full ring width fits comfortably
             cameraZ = aspect < 0.72 ? 15.6 : (aspect < 1.0 ? 14.4 : 13.2);
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -407,7 +406,7 @@
         /* =========================================================================
            3. TOWER GEOMETRY & GAME STATE
            ========================================================================= */
-        const STORAGE_KEY = 'helix_drop_3d_v2';
+        const STORAGE_KEY = 'helix_drop_3d_v3';
         let saveData = { best: 0, level: 1 };
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -517,9 +516,14 @@
             while (state.towerGroup.children.length > 0) {
                 state.towerGroup.remove(state.towerGroup.children[0]);
             }
+            // Clean up any leftover shatter pieces from previous run
+            state.shatterPieces.forEach(p => scene.remove(p.mesh));
+            state.particles.forEach(p => scene.remove(p.mesh));
+
             state.rings = [];
             state.splats = [];
             state.shatterPieces = [];
+            state.particles = [];
             state.towerRotation = 0;
             state.targetRotation = 0;
             state.towerGroup.rotation.y = 0;
@@ -540,7 +544,6 @@
                 ringGroup.position.y = y;
 
                 const sliceTypes = new Array(SLICES).fill('safe');
-                // Subtle rotating rings on higher levels for dynamic challenge
                 const spinSpeed = (i > 2 && i < RING_COUNT - 1 && level >= 2 && Math.random() < 0.25 + difficulty * 0.25)
                     ? (Math.random() < 0.5 ? 1 : -1) * (0.45 + difficulty * 0.55)
                     : 0;
@@ -552,7 +555,8 @@
                     sliceTypes.fill('finish');
                 } else {
                     const gapCount = i === 0 ? 3 : (Math.random() < 0.45 ? 3 : 2);
-                    const gapStart = i === 0 ? 2 : Math.floor(Math.random() * SLICES);
+                    // On Ring 0, place gap away from front slice (index 3) so ball always bounces safely on start
+                    const gapStart = i === 0 ? 7 : Math.floor(Math.random() * SLICES);
                     for (let g = 0; g < gapCount; g++) {
                         sliceTypes[(gapStart + g) % SLICES] = 'gap';
                     }
@@ -695,7 +699,7 @@
         }
 
         /* =========================================================================
-           5. RESPONSIVE INPUT CONTROLS (TOUCH, MOUSE & KEYBOARD)
+           5. RESPONSIVE 1:1 INPUT CONTROLS (TOUCH, MOUSE & KEYBOARD)
            ========================================================================= */
         let isDragging = false;
         let prevX = 0;
@@ -713,11 +717,11 @@
             if (!isDragging || state.status !== 'playing') return;
             const dx = clientX - prevX;
             prevX = clientX;
-            // Responsive sensitivity scaled cleanly across phone & desktop screen widths
-            const sensitivity = Math.min(480, Math.max(300, window.innerWidth * 0.65));
-            const deltaAngle = (dx / sensitivity) * Math.PI * 2.2;
+            const sensitivity = Math.min(460, Math.max(280, window.innerWidth * 0.6));
+            // Natural 1:1 spin: dragging right rotates front face to the right
+            const deltaAngle = -(dx / sensitivity) * Math.PI * 2.2;
             state.targetRotation += deltaAngle;
-            angularVelocity = deltaAngle * 28;
+            angularVelocity = deltaAngle * 24;
         }
 
         function onPointerUp() {
@@ -729,10 +733,12 @@
         window.addEventListener('mouseup', onPointerUp);
 
         container.addEventListener('touchstart', (e) => {
+            if (e.target.closest('button')) return;
             e.preventDefault();
             onPointerDown(e.touches[0].clientX);
         }, { passive: false });
         container.addEventListener('touchmove', (e) => {
+            if (state.status !== 'playing') return;
             e.preventDefault();
             onPointerMove(e.touches[0].clientX);
         }, { passive: false });
@@ -896,7 +902,6 @@
         }
 
         function update(dt) {
-            // Smooth idle spin on Start Screen
             if (state.status === 'menu') {
                 state.towerRotation += dt * 0.45;
                 state.towerGroup.rotation.y = state.towerRotation;
@@ -907,13 +912,12 @@
 
             if (state.status === 'paused') return;
 
-            // Smooth Keyboard & Drag Rotational Inertia
             if (state.status === 'playing') {
                 if (keysDown['ArrowLeft'] || keysDown['a'] || keysDown['A']) {
-                    state.targetRotation -= dt * 4.0;
+                    state.targetRotation += dt * 4.2;
                 }
                 if (keysDown['ArrowRight'] || keysDown['d'] || keysDown['D']) {
-                    state.targetRotation += dt * 4.0;
+                    state.targetRotation -= dt * 4.2;
                 }
 
                 if (!isDragging && Math.abs(angularVelocity) > 0.01) {
@@ -921,13 +925,11 @@
                     angularVelocity *= Math.pow(0.03, dt);
                 }
 
-                // Frame-rate independent exponential smoothing for buttery tower spin
                 state.towerRotation += (state.targetRotation - state.towerRotation) * (1 - Math.exp(-26 * dt));
             }
 
             state.towerGroup.rotation.y = state.towerRotation;
 
-            // Rotate dynamic rings on higher levels
             for (let i = 0; i < state.rings.length; i++) {
                 const r = state.rings[i];
                 if (!r.cleared && r.spinSpeed !== 0) {
@@ -936,7 +938,6 @@
                 }
             }
 
-            // Sub-stepped Ball Physics (prevents tunneling on any device refresh rate)
             if (state.status === 'playing') {
                 const subSteps = 3;
                 const subDt = dt / subSteps;
@@ -1009,14 +1010,12 @@
                     }
                 }
 
-                // Smooth squash & stretch recovery
                 const targetStretch = 1 + Math.min(0.26, Math.abs(state.ballVy) * 0.011);
                 const targetSx = 1 / Math.sqrt(targetStretch);
                 state.ballMesh.scale.x += (targetSx - state.ballMesh.scale.x) * Math.min(1, dt * 18);
                 state.ballMesh.scale.y += (targetStretch - state.ballMesh.scale.y) * Math.min(1, dt * 18);
                 state.ballMesh.scale.z += (targetSx - state.ballMesh.scale.z) * Math.min(1, dt * 18);
 
-                // Super Smash glowing fire aura
                 const isSuper = state.streak >= 3;
                 document.getElementById('smashVignette').style.opacity = isSuper ? '1' : '0';
                 if (isSuper) {
@@ -1029,7 +1028,6 @@
 
                 state.ballMesh.position.set(0, state.ballY, BALL_Z);
 
-                // Update smooth ribbon trail behind the ball
                 let prevTrailY = state.ballY;
                 state.trailMeshes.forEach((m, idx) => {
                     const lagY = prevTrailY - state.ballVy * 0.014 * (idx + 1);
@@ -1037,14 +1035,12 @@
                     m.material.color.setHex(isSuper ? 0xf97316 : matBall.color.getHex());
                 });
 
-                // Smooth downward-only camera tracking
                 const targetCamY = state.ballY + 3.4;
                 if (targetCamY < state.camY) {
                     state.camY += (targetCamY - state.camY) * (1 - Math.exp(-12 * dt));
                 }
             }
 
-            // Camera positioning + screen shake
             let shakeX = 0;
             let shakeY = 0;
             if (state.shakeTime > 0) {
@@ -1055,7 +1051,6 @@
             camera.position.set(shakeX, state.camY + shakeY, cameraZ);
             camera.lookAt(0, state.camY - 4.4, 0);
 
-            // Update shattering ring pieces
             for (let i = state.shatterPieces.length - 1; i >= 0; i--) {
                 const p = state.shatterPieces[i];
                 p.mesh.position.x += p.vx * dt;
@@ -1071,7 +1066,6 @@
                 }
             }
 
-            // Update burst particles
             for (let i = state.particles.length - 1; i >= 0; i--) {
                 const pt = state.particles[i];
                 pt.mesh.position.x += pt.vx * dt;
@@ -1097,13 +1091,22 @@
             requestAnimationFrame(animate);
         }
 
-        window.onload = function() {
+        let initialized = false;
+        function initApp() {
+            if (initialized) return;
+            initialized = true;
             document.getElementById('menuBest').textContent = saveData.best;
             document.getElementById('menuLevel').textContent = state.level;
             buildTower(state.level);
             lastFrame = performance.now();
             requestAnimationFrame(animate);
-        };
+        }
+
+        if (document.readyState === 'complete') {
+            initApp();
+        } else {
+            window.addEventListener('load', initApp);
+        }
     </script>
 </body>
 </html>
