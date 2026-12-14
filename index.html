@@ -34,7 +34,7 @@
 
         /* Ultra-Modern Glassmorphic Panels */
         .glass-panel {
-            background: linear-gradient(155deg, rgba(17, 25, 45, 0.80) 0%, rgba(8, 12, 22, 0.92) 100%);
+            background: linear-gradient(155deg, rgba(17, 25, 45, 0.82) 0%, rgba(8, 12, 22, 0.94) 100%);
             backdrop-filter: blur(28px) saturate(170%);
             -webkit-backdrop-filter: blur(28px) saturate(170%);
             border: 1px solid rgba(255, 255, 255, 0.14);
@@ -44,7 +44,7 @@
         }
 
         .hud-pill {
-            background: rgba(13, 20, 36, 0.62);
+            background: rgba(13, 20, 36, 0.64);
             backdrop-filter: blur(20px) saturate(160%);
             -webkit-backdrop-filter: blur(20px) saturate(160%);
             border: 1px solid rgba(255, 255, 255, 0.12);
@@ -284,8 +284,8 @@
                 const osc = this.ctx.createOscillator();
                 const g = this.ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(230, now);
-                osc.frequency.exponentialRampToValueAtTime(440, now + 0.08);
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(460, now + 0.08);
                 g.gain.setValueAtTime(0.16, now);
                 g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
                 osc.connect(g);
@@ -299,10 +299,10 @@
                 const osc = this.ctx.createOscillator();
                 const g = this.ctx.createGain();
                 osc.type = 'triangle';
-                const base = 360 + Math.min(combo, 12) * 62;
+                const base = 370 + Math.min(combo, 12) * 65;
                 osc.frequency.setValueAtTime(base, now);
-                osc.frequency.exponentialRampToValueAtTime(base * 1.42, now + 0.11);
-                g.gain.setValueAtTime(0.15, now);
+                osc.frequency.exponentialRampToValueAtTime(base * 1.45, now + 0.11);
+                g.gain.setValueAtTime(0.16, now);
                 g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
                 osc.connect(g);
                 g.connect(this.ctx.destination);
@@ -315,8 +315,8 @@
                 const osc = this.ctx.createOscillator();
                 const g = this.ctx.createGain();
                 osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(200, now);
-                osc.frequency.exponentialRampToValueAtTime(48, now + 0.25);
+                osc.frequency.setValueAtTime(210, now);
+                osc.frequency.exponentialRampToValueAtTime(46, now + 0.25);
                 g.gain.setValueAtTime(0.28, now);
                 g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
                 osc.connect(g);
@@ -379,7 +379,6 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         container.appendChild(renderer.domElement);
 
-        // Adaptive camera distance for narrow portrait phones vs wide desktop screens
         let cameraZ = 13.5;
         function updateResponsiveCamera() {
             const aspect = window.innerWidth / window.innerHeight;
@@ -392,10 +391,10 @@
         updateResponsiveCamera();
 
         // Studio 3-Point Lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.92);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
         dirLight.position.set(8, 18, 14);
         scene.add(dirLight);
 
@@ -404,9 +403,9 @@
         scene.add(rimLight);
 
         /* =========================================================================
-           3. TOWER GEOMETRY & GAME STATE
+           3. TOWER GEOMETRY & GAME STATE (100% ALIGNED POLAR COORDINATES)
            ========================================================================= */
-        const STORAGE_KEY = 'helix_drop_3d_v3';
+        const STORAGE_KEY = 'helix_drop_3d_v4';
         let saveData = { best: 0, level: 1 };
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -421,7 +420,7 @@
         const RING_SPACING = 3.2;
         const PILLAR_RADIUS = 1.15;
         const RING_OUTER_R = 3.15;
-        const RING_THICKNESS = 0.44;
+        const RING_THICKNESS = 0.46;
         const SLICES = 12;
         const SLICE_ARC = (Math.PI * 2) / SLICES;
         const BALL_RADIUS = 0.42;
@@ -440,12 +439,12 @@
 
             ballMesh: null,
             trailMeshes: [],
-            ballY: 1.5,
+            ballY: 1.6,
             ballVy: 0,
             highestPassedRing: -1,
             streak: 0,
 
-            camY: 4.5,
+            camY: 4.6,
             shakeTime: 0,
             shakeIntensity: 0,
 
@@ -458,17 +457,17 @@
 
         // Shared Materials
         const matPillar = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.25 });
-        const matSafe = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.32, metalness: 0.18 });
+        const matSafe = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.30, metalness: 0.16 });
         const matHazard = new THREE.MeshStandardMaterial({
             color: 0xf43f5e,
             emissive: 0xbe123c,
-            emissiveIntensity: 0.6,
+            emissiveIntensity: 0.65,
             roughness: 0.28
         });
         const matFinish = new THREE.MeshStandardMaterial({
             color: 0x10b981,
             emissive: 0x059669,
-            emissiveIntensity: 0.45,
+            emissiveIntensity: 0.48,
             roughness: 0.28
         });
         const matBall = new THREE.MeshStandardMaterial({
@@ -489,34 +488,30 @@
             matBall.color.setHex(theme.ball);
         }
 
-        function createSliceGeometry() {
-            const shape = new THREE.Shape();
-            const gapAngle = 0.026;
-            const a0 = gapAngle;
-            const a1 = SLICE_ARC - gapAngle;
-
-            shape.absarc(0, 0, RING_OUTER_R, a0, a1, false);
-            shape.absarc(0, 0, PILLAR_RADIUS * 0.96, a1, a0, true);
-            shape.closePath();
-
-            const geom = new THREE.ExtrudeGeometry(shape, {
-                depth: RING_THICKNESS,
-                bevelEnabled: true,
-                bevelSegments: 2,
-                steps: 1,
-                bevelSize: 0.04,
-                bevelThickness: 0.04
-            });
-            geom.rotateX(Math.PI / 2);
+        // Build a single wedge slice using CylinderGeometry sector:
+        // In Three.js CylinderGeometry, theta = 0 points directly along +Z (x = R*sin(theta), z = R*cos(theta)).
+        // Slice s covers [s * SLICE_ARC, (s + 1) * SLICE_ARC], centered at y = 0 (top surface at y = +RING_THICKNESS/2).
+        function createWedgeGeometry() {
+            const gapMargin = 0.024;
+            const arc = SLICE_ARC - gapMargin * 2;
+            const geom = new THREE.CylinderGeometry(
+                RING_OUTER_R,
+                RING_OUTER_R,
+                RING_THICKNESS,
+                10,
+                1,
+                false,
+                gapMargin,
+                arc
+            );
             return geom;
         }
-        const sharedSliceGeom = createSliceGeometry();
+        const sharedSliceGeom = createWedgeGeometry();
 
         function buildTower(level) {
             while (state.towerGroup.children.length > 0) {
                 state.towerGroup.remove(state.towerGroup.children[0]);
             }
-            // Clean up any leftover shatter pieces from previous run
             state.shatterPieces.forEach(p => scene.remove(p.mesh));
             state.particles.forEach(p => scene.remove(p.mesh));
 
@@ -555,8 +550,8 @@
                     sliceTypes.fill('finish');
                 } else {
                     const gapCount = i === 0 ? 3 : (Math.random() < 0.45 ? 3 : 2);
-                    // On Ring 0, place gap away from front slice (index 3) so ball always bounces safely on start
-                    const gapStart = i === 0 ? 7 : Math.floor(Math.random() * SLICES);
+                    // On Ring 0, place gap at back (slices 5, 6, 7) so front slice 0 (+Z) is always solid on start
+                    const gapStart = i === 0 ? 5 : Math.floor(Math.random() * SLICES);
                     for (let g = 0; g < gapCount; g++) {
                         sliceTypes[(gapStart + g) % SLICES] = 'gap';
                     }
@@ -580,6 +575,7 @@
                         const mat = sliceTypes[s] === 'hazard' ? matHazard : matSafe;
                         const mesh = new THREE.Mesh(sharedSliceGeom, mat);
                         mesh.rotation.y = s * SLICE_ARC;
+                        mesh.userData.sliceIndex = s;
                         ringGroup.add(mesh);
                     }
                 }
@@ -626,17 +622,22 @@
         /* =========================================================================
            4. VISUAL JUICE: SPLAT DECALS, SHATTERING RINGS & PARTICLES
            ========================================================================= */
-        function spawnBounceSplat(ring, worldAngle) {
+        function spawnBounceSplat(ring) {
             const splatGeom = new THREE.CircleGeometry(0.46, 18);
             splatGeom.rotateX(-Math.PI / 2);
             const splatMat = new THREE.MeshBasicMaterial({
                 color: matBall.color.getHex(),
                 transparent: true,
-                opacity: 0.9
+                opacity: 0.92
             });
             const splat = new THREE.Mesh(splatGeom, splatMat);
-            const localAngle = worldAngle - (state.towerRotation + ring.spinOffset);
-            splat.position.set(Math.sin(localAngle) * BALL_Z, 0.03, Math.cos(localAngle) * BALL_Z);
+            // Ball is at world angle 0 (+Z); in ring local space that angle is -(towerRotation + ring.spinOffset)
+            const localTheta = -(state.towerRotation + ring.spinOffset);
+            splat.position.set(
+                Math.sin(localTheta) * BALL_Z,
+                RING_THICKNESS * 0.5 + 0.015,
+                Math.cos(localTheta) * BALL_Z
+            );
             ring.group.add(splat);
             state.splats.push({ mesh: splat });
         }
@@ -670,15 +671,18 @@
                 scene.add(child);
                 child.position.y += ring.y;
                 child.rotation.y += totalRot;
-                const outAng = child.rotation.y + SLICE_ARC * 0.5;
+
+                // Each wedge's center points along world angle: child.rotation.y + SLICE_ARC * 0.5
+                const worldTheta = child.rotation.y + SLICE_ARC * 0.5;
+                const radialSpeed = 5.5 + Math.random() * 3.5;
                 state.shatterPieces.push({
                     mesh: child,
-                    vx: Math.cos(outAng) * (5.5 + Math.random() * 4),
-                    vy: 2.5 + Math.random() * 3,
-                    vz: -Math.sin(outAng) * (5.5 + Math.random() * 4),
-                    rx: (Math.random() - 0.5) * 8,
-                    rz: (Math.random() - 0.5) * 8,
-                    life: 0.85
+                    vx: Math.sin(worldTheta) * radialSpeed,
+                    vy: 2.2 + Math.random() * 2.8,
+                    vz: Math.cos(worldTheta) * radialSpeed,
+                    rx: (Math.random() - 0.5) * 6,
+                    rz: (Math.random() - 0.5) * 6,
+                    life: 0.75
                 });
             });
         }
@@ -718,8 +722,8 @@
             const dx = clientX - prevX;
             prevX = clientX;
             const sensitivity = Math.min(460, Math.max(280, window.innerWidth * 0.6));
-            // Natural 1:1 spin: dragging right rotates front face to the right
-            const deltaAngle = -(dx / sensitivity) * Math.PI * 2.2;
+            // Natural 1:1 spin: dragging right rotates front face (+Z) toward +X (right)
+            const deltaAngle = (dx / sensitivity) * Math.PI * 2.2;
             state.targetRotation += deltaAngle;
             angularVelocity = deltaAngle * 24;
         }
@@ -888,17 +892,36 @@
         });
 
         /* =========================================================================
-           7. ULTRA-SMOOTH SUB-STEPPED PHYSICS & ANIMATION LOOP
+           7. EXACT COLLISION & SUB-STEPPED PHYSICS ENGINE
            ========================================================================= */
         const GRAVITY = -36;
-        const BOUNCE_VELOCITY = 12.6;
+        const BOUNCE_VELOCITY = 12.8;
 
+        // Because each wedge uses CylinderGeometry(thetaStart=0, thetaLength=SLICE_ARC),
+        // theta=0 is strictly along +Z (where the ball sits at (0, ballY, +BALL_Z)).
+        // Rotating the ring by totalRot = towerRotation + ring.spinOffset places local angle
+        // localTheta = (-totalRot) mod 2π directly under the ball!
         function getSliceUnderBall(ring) {
             const twoPi = Math.PI * 2;
             const totalRot = state.towerRotation + ring.spinOffset;
-            const localAngle = (((Math.PI / 2) - totalRot) % twoPi + twoPi) % twoPi;
-            const idx = Math.floor(localAngle / SLICE_ARC) % SLICES;
-            return ring.slices[idx];
+            const localTheta = ((-totalRot) % twoPi + twoPi) % twoPi;
+
+            // Check the exact slice directly under the ball center
+            const centerIdx = Math.floor(localTheta / SLICE_ARC) % SLICES;
+            if (ring.slices[centerIdx] === 'gap') return 'gap';
+
+            // Edge forgiveness: if the ball center is within 20% of a slice edge next to a gap, let it drop cleanly
+            const offsetInSlice = localTheta - centerIdx * SLICE_ARC;
+            const edgeThreshold = SLICE_ARC * 0.20;
+            if (offsetInSlice < edgeThreshold) {
+                const prevIdx = (centerIdx - 1 + SLICES) % SLICES;
+                if (ring.slices[prevIdx] === 'gap') return 'gap';
+            } else if (offsetInSlice > SLICE_ARC - edgeThreshold) {
+                const nextIdx = (centerIdx + 1) % SLICES;
+                if (ring.slices[nextIdx] === 'gap') return 'gap';
+            }
+
+            return ring.slices[centerIdx];
         }
 
         function update(dt) {
@@ -914,10 +937,10 @@
 
             if (state.status === 'playing') {
                 if (keysDown['ArrowLeft'] || keysDown['a'] || keysDown['A']) {
-                    state.targetRotation += dt * 4.2;
+                    state.targetRotation -= dt * 4.2;
                 }
                 if (keysDown['ArrowRight'] || keysDown['d'] || keysDown['D']) {
-                    state.targetRotation -= dt * 4.2;
+                    state.targetRotation += dt * 4.2;
                 }
 
                 if (!isDragging && Math.abs(angularVelocity) > 0.01) {
@@ -939,7 +962,7 @@
             }
 
             if (state.status === 'playing') {
-                const subSteps = 3;
+                const subSteps = 4;
                 const subDt = dt / subSteps;
 
                 for (let step = 0; step < subSteps; step++) {
@@ -954,13 +977,15 @@
                         for (let i = 0; i < state.rings.length; i++) {
                             const ring = state.rings[i];
                             if (ring.cleared) continue;
-                            const surfaceY = ring.y + BALL_RADIUS;
 
-                            if (prevY >= surfaceY && state.ballY <= surfaceY) {
+                            // Top surface of the ring is ring.y + RING_THICKNESS * 0.5
+                            const topSurfaceY = ring.y + RING_THICKNESS * 0.5 + BALL_RADIUS;
+
+                            if (prevY >= topSurfaceY && state.ballY <= topSurfaceY) {
                                 const sliceType = getSliceUnderBall(ring);
 
                                 if (sliceType === 'finish') {
-                                    state.ballY = surfaceY;
+                                    state.ballY = topSurfaceY;
                                     state.ballVy = BOUNCE_VELOCITY;
                                     triggerLevelComplete();
                                     break;
@@ -986,23 +1011,23 @@
                                         addScore(state.level * 5);
                                         sound.playSmash();
                                         shatterRing(ring);
-                                        spawnBurstParticles(0, ring.y, BALL_Z, 0xf97316, 22);
+                                        spawnBurstParticles(0, ring.y + RING_THICKNESS * 0.5, BALL_Z, 0xf97316, 22);
                                         state.shakeIntensity = 0.35;
                                         state.shakeTime = 0.22;
                                         state.streak = 0;
                                         updateProgressHUD();
                                     } else if (sliceType === 'hazard') {
-                                        state.ballY = surfaceY;
+                                        state.ballY = topSurfaceY;
                                         triggerSplatGameOver();
                                         break;
                                     } else {
-                                        state.ballY = surfaceY;
+                                        state.ballY = topSurfaceY;
                                         state.ballVy = BOUNCE_VELOCITY;
                                         state.streak = 0;
-                                        state.ballMesh.scale.set(1.32, 0.72, 1.32);
+                                        state.ballMesh.scale.set(1.34, 0.70, 1.34);
                                         sound.playBounce();
-                                        spawnBounceSplat(ring, 0);
-                                        spawnBurstParticles(0, surfaceY, BALL_Z, matBall.color.getHex(), 8);
+                                        spawnBounceSplat(ring);
+                                        spawnBurstParticles(0, topSurfaceY, BALL_Z, matBall.color.getHex(), 8);
                                     }
                                 }
                             }
